@@ -52,6 +52,17 @@ def test_same_title_different_paths_do_not_collide(tmp_path):
     assert first.path != second.path
 
 
+def test_nested_section_levels_render_as_subheadings(tmp_path):
+    raw = tmp_path / "raw" / "某书.txt"
+    raw.parent.mkdir()
+    raw.write_text("卷一\n○甲篇\n" + "甲" * 20 + "\n", encoding="utf-8")
+    out = normalize_file(
+        raw, "子藏/某书.txt", "daizhige", tmp_path / "corpus")
+    text = out.path.read_text(encoding="utf-8")
+    assert "## 卷一" in text
+    assert "### 甲篇" in text
+
+
 def test_wikisource_source_uses_heading_parser(tmp_path):
     raw = tmp_path / "論語.txt"
     raw.write_text(

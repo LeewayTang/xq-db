@@ -25,7 +25,8 @@ class NormalizeResult:
 def _render_body(sections) -> str:
     blocks: list[str] = []
     for section in sections:
-        blocks.append(f"## {section.title}")
+        marker = "#" * (section.level + 1)
+        blocks.append(f"{marker} {section.title}")
         if section.lines:
             blocks.append("\n".join(section.lines))
     return "\n\n".join(blocks) + "\n"
