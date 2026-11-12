@@ -42,6 +42,57 @@ def test_blank_lines_collapsed():
     assert w.sections[0].lines == ["一", "", "二"]
 
 
+def test_juan_and_circle_become_leveled_sections():
+    text = (
+        "卷一\n"
+        "○甲篇\n" + "甲" * 20 + "\n"
+        "○乙篇\n" + "乙" * 20 + "\n"
+        "卷二\n"
+        "○丙篇\n" + "丙" * 20 + "\n"
+    )
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["卷一", "甲篇", "乙篇", "卷二", "丙篇"]
+    assert [s.level for s in w.sections] == [1, 2, 2, 1, 2]
+    assert w.sections[0].lines == []
+    assert w.sections[1].lines == ["甲" * 20]
+
+
+def test_table_of_contents_entries_stay_in_text():
+    text = "目录\n○甲篇\n○乙篇\n" + "乙" * 20 + "\n"
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["乙篇"]
+    assert any("○甲篇" in line for line in w.front_matter)
+
+
+def test_hui_heading_requires_separator():
+    text = (
+        "第一回　甲回\n" + "甲" * 20 + "\n"
+        "第十四节骨下两旁\n" + "乙" * 20 + "\n"
+    )
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["第一回　甲回"]
+    assert any("第十四节" in line for line in w.sections[0].lines)
+
+
+def test_circle_long_line_is_not_a_heading():
+    text = "○" + "长" * 40 + "\n" + "正文" * 20 + "\n"
+    w = parse_daizhige_text(text, "某书")
+    assert len(w.sections) == 1 and w.sections[0].title == "某书"
+
+
+def test_circle_with_punctuation_is_not_a_heading():
+    text = "○比用卦又名知一卦。知一不知其它\n" + "正文" * 20 + "\n"
+    w = parse_daizhige_text(text, "某书")
+    assert len(w.sections) == 1 and w.sections[0].title == "某书"
+
+
+def test_juan_only_splits_by_volume():
+    text = "卷一\n" + "甲" * 20 + "\n卷二\n" + "乙" * 20 + "\n"
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["卷一", "卷二"]
+    assert [s.level for s in w.sections] == [1, 1]
+
+
 def test_fixture_loads():
     path = Path("tests/fixtures/daizhige/儒藏/春秋/春秋左传.txt")
     w = parse_daizhige_text(path.read_text(encoding="utf-8"), "春秋左传")
