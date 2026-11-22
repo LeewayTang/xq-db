@@ -93,6 +93,39 @@ def test_juan_only_splits_by_volume():
     assert [s.level for s in w.sections] == [1, 1]
 
 
+def test_directional_volume_headings_split():
+    text = "卷上\n" + "甲" * 20 + "\n卷下\n" + "乙" * 20 + "\n"
+    w = parse_daizhige_text(text, "鬼谷子")
+    assert [s.title for s in w.sections] == ["卷上", "卷下"]
+
+
+def test_rejected_candidate_joins_previous_section():
+    text = (
+        "○甲篇\n" + "甲" * 20 + "\n"
+        "○乙篇\n○丙篇\n" + "丙" * 20 + "\n"
+    )
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["甲篇", "丙篇"]
+    assert any("○乙篇" in line for line in w.sections[0].lines)
+
+
+def test_other_chapter_markers_are_recognized():
+    text = (
+        "卷第3\n" + "甲" * 20 + "\n"
+        "第一章　总论\n" + "乙" * 20 + "\n"
+        "◎丁篇\n" + "丙" * 20 + "\n"
+    )
+    w = parse_daizhige_text(text, "某书")
+    assert [s.title for s in w.sections] == ["卷第3", "第一章　总论", "丁篇"]
+
+
+def test_circle_before_juan_stays_level_one():
+    text = "○甲篇\n" + "甲" * 20 + "\n卷一\n" + "乙" * 20 + "\n"
+    w = parse_daizhige_text(text, "某书")
+    assert [(s.title, s.level) for s in w.sections] == [
+        ("甲篇", 1), ("卷一", 1)]
+
+
 def test_fixture_loads():
     path = Path("tests/fixtures/daizhige/儒藏/春秋/春秋左传.txt")
     w = parse_daizhige_text(path.read_text(encoding="utf-8"), "春秋左传")

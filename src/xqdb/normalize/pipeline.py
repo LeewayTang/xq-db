@@ -6,7 +6,11 @@ import yaml
 
 from .encoding import decode_bytes
 from .ids import edition_id, slugify_title, work_id
-from .parse import parse_daizhige_text, parse_wikisource_text
+from .parse import (
+    ParsedSection,
+    parse_daizhige_text,
+    parse_wikisource_text,
+)
 from .simhash import simhash64
 
 
@@ -48,12 +52,17 @@ def normalize_file(
     else:
         parsed = parse_daizhige_text(decoded.text, title)
 
+    sections = list(parsed.sections)
+    if parsed.front_matter:
+        sections.insert(0, ParsedSection(
+            title="卷首", level=1, lines=list(parsed.front_matter)))
+
     wid = work_id(title)
     if work_suffix:
         wid = f"{wid}-{work_suffix}"
     eid = edition_id(wid, source)
     sha = hashlib.sha256(data).hexdigest()
-    body = _render_body(parsed.sections)
+    body = _render_body(sections)
     char_count = sum(1 for ch in body if not ch.isspace())
     digest = simhash64(body)
 
@@ -73,8 +82,7 @@ def normalize_file(
         "char_count": char_count,
         "sha256": sha,
         "simhash": digest,
-        "sections": len(parsed.sections),
-        "front_matter": parsed.front_matter,
+        "sections": len(sections),
     }
     header = yaml.safe_dump(meta, allow_unicode=True, sort_keys=False)
     out_path.write_text(f"---\n{header}---\n\n{body}", encoding="utf-8")
@@ -87,5 +95,5 @@ def normalize_file(
         char_count=char_count,
         sha256=sha,
         simhash=digest,
-        sections=parsed.sections,
+        sections=sections,
     )

@@ -3,7 +3,8 @@ from dataclasses import dataclass, field
 
 HEADING = re.compile(r"^==+\s*(.+?)\s*==+$")
 
-JUAN = re.compile(r"^卷[之第]?[一二三四五六七八九十百千0-9]+")
+JUAN = re.compile(
+    r"^卷(?:[之第]?[一二三四五六七八九十百千0-9]+|[上中下首末])")
 NUMERAL = r"[一二三四五六七八九十百千0-9]+"
 HUI = re.compile(rf"^第{NUMERAL}[回卷章节篇]")
 SENTENCE_PUNCT = re.compile(r"[。！？；，]")
@@ -74,24 +75,23 @@ def parse_daizhige_text(text: str, fallback_title: str) -> ParsedWork:
     """
     lines = [strip_indent(raw).rstrip() for raw in text.splitlines()]
     candidates = [classify_heading(line) for line in lines]
-    has_juan = any(heading and heading[0] == "juan" for heading in candidates)
 
     front_matter: list[str] = []
     sections: list[ParsedSection] = []
-    pending: tuple[str, str, str] | None = None
+    pending: tuple[str, str, str, int] | None = None
     buffer: list[str] = []
     blank_pending = False
+    juan_seen = False
 
     def flush() -> None:
         nonlocal pending, buffer
         if pending is None:
             return
-        kind, title, raw = pending
+        kind, title, raw, level = pending
         body = list(buffer)
         accepted = kind in ("juan", "diamond") or (
             _effective_chars(body) >= MIN_BODY_CHARS)
         if accepted:
-            level = 1 if kind == "juan" else (2 if has_juan else 1)
             sections.append(
                 ParsedSection(title=title, level=level, lines=body))
         else:
@@ -109,7 +109,10 @@ def parse_daizhige_text(text: str, fallback_title: str) -> ParsedWork:
         if heading is not None:
             flush()
             kind, title = heading
-            pending = (kind, title or fallback_title, line)
+            level = 1 if kind == "juan" else (2 if juan_seen else 1)
+            if kind == "juan":
+                juan_seen = True
+            pending = (kind, title or fallback_title, line, level)
             blank_pending = False
             continue
 
