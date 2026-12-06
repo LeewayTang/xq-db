@@ -3,7 +3,8 @@ handoff_id: 20261111-194322
 created: 2026-11-11T19:43:22+08:00
 session: 1b304fd7-9754-4d6d-9a83-5f8ae28c8527
 trigger: manual
-status: active
+status: superseded
+superseded_by: HANDOFF-20261207-010430-general-sectioning-done.md
 supersedes: HANDOFF-20261111-102545-p3-done-corpus-release.md
 next: 决定通用分章或开始小批量标注
 ---
